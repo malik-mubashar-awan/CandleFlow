@@ -1,0 +1,14 @@
+# Telegram Bot — Web App Dependencies (Render / Railway / Fly.io)
+
+# Web framework + production WSGI server
+flask>=3.0.0,<4.0.0
+gunicorn>=21.2.0,<22.0.0
+
+# HTTP client (Telegram API + HuggingFace Inference API calls)
+requests>=2.31.0,<3.0.0
+
+# GitHub API wrapper (create / update files via PyGithub)
+PyGithub>=2.1.1,<3.0.0
+
+# PyGithub pulls in PyJWT and cryptography; pin to avoid breakage
+PyJWT>=2.8.0,<3.0.0
