@@ -38,7 +38,7 @@ BOT_SECRET_PASSWORD: str = os.environ.get("BOT_SECRET_PASSWORD", "mypassword")
 # Constants
 # ---------------------------------------------------------------------------
 HF_MODEL_ID = "mistralai/Mistral-7B-Instruct-v0.3"
-HF_API_URL = f"https://api-inference.huggingface.co/models/{HF_MODEL_ID}"
+HF_API_URL = f"https://api-inference.huggingface.co/models/{HF_MODEL_ID}/v1/chat/completions"
 MAX_CONTENT_BYTES = 512_000          # 512 KB safety cap on generated content
 TELEGRAM_API_BASE = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}"
 
@@ -256,19 +256,19 @@ def _validate_path(path: str) -> None:
 
 def _call_huggingface(instruction: str) -> str:
     """
-    Send instruction to Mistral-7B-Instruct and return the generated text.
+    Send instruction to Mistral-7B-Instruct via the new OpenAI-compatible
+    HuggingFace Inference API and return the generated text.
 
     Raises an exception on HTTP errors or unexpected response shapes.
     """
-    prompt = (
-        "[INST] You are a precise code-generation assistant.\n"
+    system_msg = (
+        "You are a precise code-generation assistant. "
         "Respond ONLY with the following structured format and nothing else:\n\n"
         "FILE_PATH: <relative file path, e.g. src/utils.py>\n"
         "COMMIT_MSG: <one-line commit message>\n"
         "FILE_CONTENT:\n"
         "<complete replacement file content>\n"
-        "END_FILE_CONTENT\n\n"
-        f"Task: {instruction} [/INST]"
+        "END_FILE_CONTENT"
     )
 
     headers = {
@@ -276,12 +276,13 @@ def _call_huggingface(instruction: str) -> str:
         "Content-Type": "application/json",
     }
     payload = {
-        "inputs": prompt,
-        "parameters": {
-            "max_new_tokens": 1024,
-            "temperature": 0.2,
-            "return_full_text": False,
-        },
+        "model": HF_MODEL_ID,
+        "messages": [
+            {"role": "system", "content": system_msg},
+            {"role": "user", "content": instruction},
+        ],
+        "max_tokens": 1024,
+        "temperature": 0.2,
     }
 
     log.info("Calling HuggingFace API for model %s.", HF_MODEL_ID)
@@ -299,10 +300,12 @@ def _call_huggingface(instruction: str) -> str:
     data = response.json()
     log.debug("HuggingFace raw response: %s", str(data)[:500])
 
-    if isinstance(data, list) and data and "generated_text" in data[0]:
-        return data[0]["generated_text"]
-    if isinstance(data, dict) and "generated_text" in data:
-        return data["generated_text"]
+    # OpenAI-compatible response: choices[0].message.content
+    if isinstance(data, dict) and "choices" in data:
+        choices = data["choices"]
+        if choices and "message" in choices[0]:
+            return choices[0]["message"]["content"]
+
     if isinstance(data, dict) and "error" in data:
         raise RuntimeError(f"HuggingFace error: {data['error']}")
 
