@@ -399,11 +399,22 @@ def webhook():
     return telegram_webhook(flask_request)
 
 
-@app.route("/", methods=["GET"])
-def health():
-    """Health check endpoint so Render knows the service is alive."""
-    return ("Bot is running.", 200)
-
+@app.route("/setup", methods=["GET"])
+def setup():
+    """Have the Render server register the webhook with Telegram."""
+    if not TELEGRAM_TOKEN:
+        return ("TELEGRAM_TOKEN is missing", 500)
+    
+    # The URL of this Render app's webhook route
+    webhook_url = flask_request.url_root.replace("http://", "https://") + "webhook"
+    
+    # Call Telegram from the Render server
+    tg_url = f"{TELEGRAM_API_BASE}/setWebhook"
+    try:
+        resp = requests.post(tg_url, json={"url": webhook_url}, timeout=10)
+        return (resp.text, resp.status_code)
+    except Exception as e:
+        return (str(e), 500)
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
