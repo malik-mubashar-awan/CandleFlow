@@ -37,7 +37,7 @@ BOT_SECRET_PASSWORD: str = os.environ.get("BOT_SECRET_PASSWORD", "mypassword")
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
-HF_MODEL_ID = "mistralai/Mistral-7B-Instruct-v0.2"
+HF_MODEL_ID = "mistralai/Mistral-7B-Instruct-v0.3"
 HF_API_URL = f"https://api-inference.huggingface.co/models/{HF_MODEL_ID}"
 MAX_CONTENT_BYTES = 512_000          # 512 KB safety cap on generated content
 TELEGRAM_API_BASE = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}"
